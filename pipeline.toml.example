@@ -38,3 +38,11 @@ phash_max_distance = 5
 # Folder where a timestamped markdown run report is written after each
 # captioning run (relative to base_dir).
 reports_dir = "reports"
+
+# Pad each published image to a square with black bars (letterbox/pillarbox) at
+# full resolution before saving. When false, the original aspect ratio is kept.
+square_output = true
+
+# JPEG quality (1-100) for the squared output images (separate from
+# resize_jpeg_quality, which is the quality of the copy sent to the VLM).
+output_jpeg_quality = 95

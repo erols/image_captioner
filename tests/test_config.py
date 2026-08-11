@@ -30,3 +30,27 @@ def test_from_toml_overrides(tmp_path: Path) -> None:
 
     assert config.resize_max_dim == 1024
     assert config.vlm_endpoint == "http://example.local:9000"
+
+
+def test_from_toml_square_output_defaults(tmp_path: Path) -> None:
+    config_path = tmp_path / "pipeline.toml"
+    config_path.write_text(f'base_dir = "{tmp_path}"\n')
+
+    config = PipelineConfig.from_toml(config_path)
+
+    assert config.square_output is True
+    assert config.output_jpeg_quality == 95
+
+
+def test_from_toml_square_output_overrides(tmp_path: Path) -> None:
+    config_path = tmp_path / "pipeline.toml"
+    config_path.write_text(
+        f'base_dir = "{tmp_path}"\n'
+        "square_output = false\n"
+        "output_jpeg_quality = 88\n"
+    )
+
+    config = PipelineConfig.from_toml(config_path)
+
+    assert config.square_output is False
+    assert config.output_jpeg_quality == 88

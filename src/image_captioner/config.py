@@ -28,6 +28,8 @@ class PipelineConfig:
     max_retries: int = 2
     phash_max_distance: int = 5
     reports_dir: Path = Path("reports")
+    square_output: bool = True
+    output_jpeg_quality: int = 95
 
     @classmethod
     def from_toml(cls, path: Path) -> "PipelineConfig":
@@ -47,4 +49,6 @@ class PipelineConfig:
             max_retries=data.get("max_retries", 2),
             phash_max_distance=data.get("phash_max_distance", 5),
             reports_dir=base / data.get("reports_dir", "reports"),
+            square_output=data.get("square_output", True),
+            output_jpeg_quality=data.get("output_jpeg_quality", 95),
         )
