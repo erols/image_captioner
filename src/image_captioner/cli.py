@@ -87,7 +87,7 @@ def _do_caption(config: PipelineConfig) -> int:
 def _do_publish(config: PipelineConfig) -> int:
     manifest = Manifest(config.manifest_path)
     try:
-        run_publish(config.output_dir, manifest)
+        run_publish(config, manifest)
         return _print_stage_summary(manifest, "publish", "publish")
     finally:
         manifest.close()
