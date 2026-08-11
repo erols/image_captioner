@@ -102,7 +102,7 @@ def _emit_run_report(config: PipelineConfig, stats, total_seconds: float) -> Non
     markdown = render_run_report(stats, config.vlm_endpoint, now.isoformat(), total_seconds)
     try:
         config.reports_dir.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(markdown)
+        report_path.write_text(markdown, encoding="utf-8")
         click.echo(f"caption report written to {report_path}")
     except OSError as exc:
         click.echo(f"warning: could not write run report: {exc}", err=True)

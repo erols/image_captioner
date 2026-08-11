@@ -131,6 +131,36 @@ def test_run_writes_a_run_report(tmp_path: Path) -> None:
     assert "caption report:" in result.output  # terminal summary printed
 
 
+def test_run_report_written_as_utf8(tmp_path: Path) -> None:
+    """Verify the run report is written as UTF-8 so non-ASCII content doesn't crash."""
+    from image_captioner.vlm_client import CaptionResult, CaptionMetrics
+    from tests.helpers import make_solid_image
+
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    make_solid_image(input_dir / "photo.jpg", (400, 300), (10, 20, 30))
+    config_path = _write_eval_style_pipeline_config(tmp_path)
+
+    fake_result = CaptionResult(
+        title="Calm Blue Room",
+        caption="A calm room.",
+        tags=["calm"],
+        metrics=CaptionMetrics(
+            round_trip_seconds=1.2, completion_tokens=60, decode_tokens_per_sec=25.0
+        ),
+    )
+
+    runner = CliRunner()
+    with patch("image_captioner.caption.request_caption", return_value=fake_result):
+        result = runner.invoke(main, ["--config", str(config_path), "run"])
+        assert result.exit_code == 0, result.output
+
+    reports = list((tmp_path / "reports").glob("run-report-*.md"))
+    assert len(reports) == 1
+    # The report contains an em dash (—) in summary lines, encoded as UTF-8: \xe2\x80\x94
+    assert b"\xe2\x80\x94" in reports[0].read_bytes()
+
+
 def test_caption_on_empty_run_writes_no_report(tmp_path: Path) -> None:
     input_dir = tmp_path / "input"
     input_dir.mkdir()  # no images at all
