@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import base64
 import json
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
@@ -14,10 +15,18 @@ class VLMResponseError(Exception):
 
 
 @dataclass
+class CaptionMetrics:
+    round_trip_seconds: float
+    completion_tokens: int | None
+    decode_tokens_per_sec: float | None
+
+
+@dataclass
 class CaptionResult:
     title: str
     caption: str
     tags: list[str]
+    metrics: CaptionMetrics | None = field(default=None, compare=False, repr=False)
 
 
 def _encode_image(image_path: Path) -> str:
@@ -44,6 +53,31 @@ def parse_caption_json(content: str) -> CaptionResult:
     )
 
 
+def _extract_metrics(body: dict, round_trip_seconds: float) -> CaptionMetrics:
+    """Pull token counts and decode rate from a llama-server response.
+
+    Never raises: any missing or wrong-typed field yields None for that metric,
+    so a successful caption is never turned into a failure by odd response shapes.
+    """
+    completion_tokens = None
+    usage = body.get("usage")
+    if isinstance(usage, dict) and isinstance(usage.get("completion_tokens"), int):
+        completion_tokens = usage["completion_tokens"]
+
+    decode_tokens_per_sec = None
+    timings = body.get("timings")
+    if isinstance(timings, dict):
+        rate = timings.get("predicted_per_second")
+        if isinstance(rate, (int, float)) and not isinstance(rate, bool):
+            decode_tokens_per_sec = float(rate)
+
+    return CaptionMetrics(
+        round_trip_seconds=round_trip_seconds,
+        completion_tokens=completion_tokens,
+        decode_tokens_per_sec=decode_tokens_per_sec,
+    )
+
+
 def request_caption(
     endpoint: str, image_path: Path, prompt: str, timeout: float = 120.0
 ) -> CaptionResult:
@@ -63,13 +97,17 @@ def request_caption(
         ],
         "temperature": 0.7,
     }
+    start = time.monotonic()
     response = requests.post(
         f"{endpoint.rstrip('/')}/v1/chat/completions", json=payload, timeout=timeout
     )
+    round_trip_seconds = time.monotonic() - start
     response.raise_for_status()
     body = response.json()
     try:
         content = body["choices"][0]["message"]["content"]
     except (KeyError, IndexError) as exc:
         raise VLMResponseError(f"unexpected response shape: {body}") from exc
-    return parse_caption_json(content)
+    result = parse_caption_json(content)
+    result.metrics = _extract_metrics(body, round_trip_seconds)
+    return result
