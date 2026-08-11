@@ -92,3 +92,55 @@ model_path = "/models/a.gguf"
 
     assert result.exit_code == 0, result.output
     mock_run_captioning.assert_not_called()
+
+
+def _write_eval_style_pipeline_config(tmp_path: Path) -> Path:
+    config_path = tmp_path / "pipeline.toml"
+    config_path.write_text(f'base_dir = "{tmp_path}"\n')
+    return config_path
+
+
+def test_run_writes_a_run_report(tmp_path: Path) -> None:
+    from image_captioner.vlm_client import CaptionResult, CaptionMetrics
+    from tests.helpers import make_solid_image
+
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()
+    make_solid_image(input_dir / "photo.jpg", (400, 300), (10, 20, 30))
+    config_path = _write_eval_style_pipeline_config(tmp_path)
+
+    fake_result = CaptionResult(
+        title="Calm Blue Room",
+        caption="A calm room.",
+        tags=["calm"],
+        metrics=CaptionMetrics(
+            round_trip_seconds=1.2, completion_tokens=60, decode_tokens_per_sec=25.0
+        ),
+    )
+
+    runner = CliRunner()
+    with patch("image_captioner.caption.request_caption", return_value=fake_result):
+        result = runner.invoke(main, ["--config", str(config_path), "run"])
+        assert result.exit_code == 0, result.output
+
+    reports = list((tmp_path / "reports").glob("run-report-*.md"))
+    assert len(reports) == 1
+    body = reports[0].read_text()
+    assert "Images captioned: 1" in body
+    assert "photo.jpg" in body
+    assert "caption report:" in result.output  # terminal summary printed
+
+
+def test_caption_on_empty_run_writes_no_report(tmp_path: Path) -> None:
+    input_dir = tmp_path / "input"
+    input_dir.mkdir()  # no images at all
+    config_path = _write_eval_style_pipeline_config(tmp_path)
+
+    runner = CliRunner()
+    result = runner.invoke(main, ["--config", str(config_path), "caption"])
+
+    assert result.exit_code == 0, result.output
+    assert not (tmp_path / "reports").exists() or not list(
+        (tmp_path / "reports").glob("run-report-*.md")
+    )
+    assert "nothing captioned this run" in result.output

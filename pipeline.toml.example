@@ -34,3 +34,7 @@ max_retries = 2
 
 # Maximum perceptual-hash Hamming distance for two images to be considered duplicates.
 phash_max_distance = 5
+
+# Folder where a timestamped markdown run report is written after each
+# captioning run (relative to base_dir).
+reports_dir = "reports"

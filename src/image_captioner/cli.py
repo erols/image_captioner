@@ -4,9 +4,13 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import time
+from datetime import datetime, timezone
+
 import click
 
 from image_captioner.config import PipelineConfig
+from image_captioner.run_report import render_run_report, render_terminal_summary
 from image_captioner.evaluation.config import EvalConfig
 from image_captioner.evaluation.judge import run_judging
 from image_captioner.evaluation.report import write_report
@@ -71,7 +75,10 @@ def _do_convert_raw(config: PipelineConfig) -> int:
 def _do_caption(config: PipelineConfig) -> int:
     manifest = Manifest(config.manifest_path)
     try:
-        run_caption(config, manifest)
+        start = time.monotonic()
+        stats = run_caption(config, manifest)
+        total_seconds = time.monotonic() - start
+        _emit_run_report(config, stats, total_seconds)
         return _print_stage_summary(manifest, "caption", "caption")
     finally:
         manifest.close()
@@ -84,6 +91,22 @@ def _do_publish(config: PipelineConfig) -> int:
         return _print_stage_summary(manifest, "publish", "publish")
     finally:
         manifest.close()
+
+
+def _emit_run_report(config: PipelineConfig, stats, total_seconds: float) -> None:
+    if not stats:
+        click.echo("caption report: nothing captioned this run")
+        return
+    now = datetime.now(timezone.utc)
+    report_path = config.reports_dir / f"run-report-{now:%Y%m%d-%H%M%S}.md"
+    markdown = render_run_report(stats, config.vlm_endpoint, now.isoformat(), total_seconds)
+    try:
+        config.reports_dir.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(markdown)
+        click.echo(f"caption report written to {report_path}")
+    except OSError as exc:
+        click.echo(f"warning: could not write run report: {exc}", err=True)
+    click.echo(render_terminal_summary(stats))
 
 
 @main.command()
