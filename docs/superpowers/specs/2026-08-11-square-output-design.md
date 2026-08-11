@@ -38,7 +38,8 @@ Mirrors `resize.py`'s style — no pipeline knowledge, independently testable:
 pad_to_square(src_path: Path, dest_path: Path, quality: int, background=(0, 0, 0)) -> None
 ```
 
-- Open `src_path`, convert to `RGB` (flattens alpha onto the black background).
+- Open `src_path`, convert to `RGB` (drops any alpha channel; inputs are photos without
+  transparency, so no compositing is needed).
 - `w, h = img.size`; `side = max(w, h)`.
 - Create a `side × side` canvas filled with `background`.
 - Paste the original centered at `((side - w) // 2, (side - h) // 2)`.
@@ -108,7 +109,7 @@ helper, which already takes a `(width, height)` size and can produce non-square 
   - Landscape (e.g. 200×100) → output 200×200, corner pixels black, center row preserved.
   - Portrait (100×200) → output 200×200, top/bottom bars black.
   - Already square (150×150) → output 150×150.
-  - PNG with alpha → flattened onto black, mode RGB, opens as a valid JPEG.
+  - PNG with alpha → alpha dropped, output mode RGB, opens as a valid square JPEG.
 - **`publish.py`:**
   - `square_output=True` → output is `<stem>.jpg`, dimensions square, source file removed,
     manifest `current_path` updated, OKF image link ends in `.jpg`.
