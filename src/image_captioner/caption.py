@@ -41,7 +41,10 @@ def run_caption(config: PipelineConfig, manifest: Manifest) -> list[CaptionStat]
                         quality=config.resize_jpeg_quality,
                     )
                     result = request_caption(
-                        config.vlm_endpoint, resized_path, config.vlm_prompt
+                        config.vlm_endpoint,
+                        resized_path,
+                        config.vlm_prompt,
+                        temperature=config.vlm_temperature,
                     )
                 elapsed = time.monotonic() - start
                 manifest.update_stage(

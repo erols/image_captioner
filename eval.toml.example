@@ -22,6 +22,11 @@ output_report = "eval-report.md"
 # the judge + report phases without re-captioning.
 results_path = "eval-results.json"
 
+# Sampling temperature for caption requests (default 1.0, matching the
+# pipeline). Set the same value you use in pipeline.toml so the eval reflects
+# real runs.
+vlm_temperature = 1.0
+
 # Local port the harness launches each candidate's llama-server on.
 # Deliberately different from the pipeline's default 8080 so an eval run
 # doesn't collide with a llama-server you already have running.

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import requests
 
+from image_captioner.config import DEFAULT_VLM_TEMPERATURE
+
 
 class VLMResponseError(Exception):
     """Raised when the VLM response can't be parsed into the expected shape."""
@@ -79,7 +81,11 @@ def _extract_metrics(body: dict, round_trip_seconds: float) -> CaptionMetrics:
 
 
 def request_caption(
-    endpoint: str, image_path: Path, prompt: str, timeout: float = 120.0
+    endpoint: str,
+    image_path: Path,
+    prompt: str,
+    timeout: float = 120.0,
+    temperature: float = DEFAULT_VLM_TEMPERATURE,
 ) -> CaptionResult:
     b64 = _encode_image(image_path)
     payload = {
@@ -95,7 +101,7 @@ def request_caption(
                 ],
             }
         ],
-        "temperature": 0.7,
+        "temperature": temperature,
     }
     start = time.monotonic()
     response = requests.post(

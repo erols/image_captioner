@@ -111,3 +111,21 @@ def test_run_captioning_skips_candidate_when_server_never_becomes_healthy(tmp_pa
     record = results["results"]["cand-a"]["photo.jpg"]
     assert record["status"] == "failed"
     assert "never came up" in record["error"]
+
+
+def test_run_captioning_passes_configured_temperature(tmp_path: Path) -> None:
+    image_dir = tmp_path / "images"
+    image_dir.mkdir()
+    make_solid_image(image_dir / "photo.jpg", (200, 150), (10, 20, 30))
+    config = _config(tmp_path, image_dir)
+    config.vlm_temperature = 0.55
+
+    with patch("image_captioner.evaluation.runner.start_server", return_value=MagicMock()), patch(
+        "image_captioner.evaluation.runner.wait_for_health"
+    ), patch("image_captioner.evaluation.runner.stop_server"), patch(
+        "image_captioner.evaluation.runner.request_caption",
+        return_value=CaptionResult(title="T", caption="C", tags=["x"]),
+    ) as mock_request:
+        run_captioning(config)
+
+    assert mock_request.call_args.kwargs["temperature"] == 0.55

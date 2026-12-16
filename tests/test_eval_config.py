@@ -80,3 +80,18 @@ model_path = "/models/qwen3-vl-8b.gguf"
     config = EvalConfig.from_toml(config_path)
 
     assert config.judge_model == "anthropic/claude-opus-5.5"
+
+
+def test_from_toml_vlm_temperature_default_and_override(tmp_path: Path) -> None:
+    config_path = tmp_path / "eval.toml"
+    base = '''
+image_dir = "/tmp/images"
+[[candidates]]
+name = "c"
+model_path = "/models/c.gguf"
+'''
+    config_path.write_text(base)
+    assert EvalConfig.from_toml(config_path).vlm_temperature == 1.0
+
+    config_path.write_text("vlm_temperature = 0.6\n" + base)
+    assert EvalConfig.from_toml(config_path).vlm_temperature == 0.6

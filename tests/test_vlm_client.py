@@ -152,3 +152,34 @@ def test_caption_result_equality_ignores_metrics() -> None:
         metrics=CaptionMetrics(round_trip_seconds=1.0, completion_tokens=5, decode_tokens_per_sec=9.0),
     )
     assert a == b
+
+
+def _ok_caption_response() -> MagicMock:
+    fake = MagicMock()
+    fake.raise_for_status.return_value = None
+    fake.json.return_value = {
+        "choices": [{"message": {"content": '{"title": "T", "caption": "C", "tags": ["a"]}'}}]
+    }
+    return fake
+
+
+def test_request_caption_sends_requested_temperature(tmp_path) -> None:
+    image_path = tmp_path / "photo.jpg"
+    image_path.write_bytes(b"fake-jpeg-bytes")
+    with patch(
+        "image_captioner.vlm_client.requests.post", return_value=_ok_caption_response()
+    ) as post:
+        request_caption("http://127.0.0.1:8080", image_path, "describe", temperature=0.3)
+
+    assert post.call_args.kwargs["json"]["temperature"] == 0.3
+
+
+def test_request_caption_defaults_to_temperature_1(tmp_path) -> None:
+    image_path = tmp_path / "photo.jpg"
+    image_path.write_bytes(b"fake-jpeg-bytes")
+    with patch(
+        "image_captioner.vlm_client.requests.post", return_value=_ok_caption_response()
+    ) as post:
+        request_caption("http://127.0.0.1:8080", image_path, "describe")
+
+    assert post.call_args.kwargs["json"]["temperature"] == 1.0

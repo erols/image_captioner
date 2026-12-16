@@ -54,3 +54,25 @@ def test_from_toml_square_output_overrides(tmp_path: Path) -> None:
 
     assert config.square_output is False
     assert config.output_jpeg_quality == 88
+
+
+def test_from_toml_vlm_temperature_default_and_override(tmp_path: Path) -> None:
+    config_path = tmp_path / "pipeline.toml"
+    config_path.write_text(f'base_dir = "{tmp_path}"\n')
+    assert PipelineConfig.from_toml(config_path).vlm_temperature == 1.0
+
+    config_path.write_text(f'base_dir = "{tmp_path}"\nvlm_temperature = 0.4\n')
+    assert PipelineConfig.from_toml(config_path).vlm_temperature == 0.4
+
+
+def test_default_prompt_is_the_balanced_accuracy_plus_atmosphere_prompt() -> None:
+    from image_captioner.config import DEFAULT_PROMPT
+
+    # Accuracy rules for concrete facts...
+    assert "Be strictly accurate about concrete facts" in DEFAULT_PROMPT
+    assert "describe how it looks rather than guessing" in DEFAULT_PROMPT
+    # ...and an explicit push for rich, image-matched atmosphere...
+    assert "Be bold, rich, and specific about atmosphere" in DEFAULT_PROMPT
+    assert "rather than defaulting to melancholy" in DEFAULT_PROMPT
+    # ...while keeping the exact JSON contract the parser relies on.
+    assert '{"title": "short title", "caption": "long descriptive caption", "tags": ["tag1", "tag2", "tag3"]}' in DEFAULT_PROMPT

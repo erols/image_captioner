@@ -16,6 +16,7 @@ from image_captioner.evaluation.server_manager import (
     stop_server,
     wait_for_health,
 )
+from image_captioner.config import DEFAULT_VLM_TEMPERATURE
 from image_captioner.formats import IMAGE_EXTENSIONS
 from image_captioner.resize import resize_for_vlm
 from image_captioner.vlm_client import VLMResponseError, request_caption
@@ -56,6 +57,7 @@ def _caption_one(
     max_dim: int,
     quality: int,
     max_retries: int,
+    temperature: float = DEFAULT_VLM_TEMPERATURE,
 ) -> dict:
     last_error: Exception | None = None
     for attempt in range(max_retries + 1):
@@ -64,7 +66,7 @@ def _caption_one(
             with tempfile.TemporaryDirectory() as tmp_dir:
                 resized_path = Path(tmp_dir) / "resized.jpg"
                 resize_for_vlm(image_path, resized_path, max_dim=max_dim, quality=quality)
-                result = request_caption(endpoint, resized_path, prompt)
+                result = request_caption(endpoint, resized_path, prompt, temperature=temperature)
             elapsed = time.monotonic() - start
             return {
                 "status": "done",
@@ -122,6 +124,7 @@ def run_captioning(config: EvalConfig) -> dict:
                     config.resize_max_dim,
                     config.resize_jpeg_quality,
                     config.max_retries,
+                    temperature=config.vlm_temperature,
                 )
                 results["results"][candidate.name][key] = record
                 write_results(config.results_path, results)

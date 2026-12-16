@@ -233,3 +233,24 @@ def test_run_caption_seconds_excludes_retry_backoff(tmp_path: Path) -> None:
         mock_sleep.assert_called_once()
     finally:
         manifest.close()
+
+
+def test_run_caption_passes_configured_temperature(tmp_path: Path) -> None:
+    config = _config(tmp_path)
+    config.vlm_temperature = 0.42
+    image_path = tmp_path / "photo.jpg"
+    make_solid_image(image_path, (400, 300), (10, 20, 30))
+
+    manifest = Manifest(config.manifest_path)
+    try:
+        manifest.register(image_path, "hash1")
+        manifest.update_stage(str(image_path), "raw", "done")
+        fake_result = CaptionResult(title="T", caption="C", tags=["x"])
+        with patch(
+            "image_captioner.caption.request_caption", return_value=fake_result
+        ) as mock_request:
+            run_caption(config, manifest)
+
+        assert mock_request.call_args.kwargs["temperature"] == 0.42
+    finally:
+        manifest.close()

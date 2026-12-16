@@ -5,7 +5,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from image_captioner.config import DEFAULT_PROMPT
+from image_captioner.config import DEFAULT_PROMPT, DEFAULT_VLM_TEMPERATURE
 
 DEFAULT_JUDGE_MODEL = "anthropic/claude-opus-5.5"
 
@@ -26,6 +26,7 @@ class EvalConfig:
     results_path: Path = Path("eval-results.json")
     port: int = 8090
     vlm_prompt: str = DEFAULT_PROMPT
+    vlm_temperature: float = DEFAULT_VLM_TEMPERATURE
     resize_max_dim: int = 1568
     resize_jpeg_quality: int = 92
     max_retries: int = 2
@@ -53,6 +54,7 @@ class EvalConfig:
             results_path=Path(data.get("results_path", "eval-results.json")),
             port=data.get("port", 8090),
             vlm_prompt=data.get("vlm_prompt", DEFAULT_PROMPT),
+            vlm_temperature=float(data.get("vlm_temperature", DEFAULT_VLM_TEMPERATURE)),
             resize_max_dim=data.get("resize_max_dim", 1568),
             resize_jpeg_quality=data.get("resize_jpeg_quality", 92),
             max_retries=data.get("max_retries", 2),

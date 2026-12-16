@@ -23,6 +23,10 @@ manifest_path = "manifest.sqlite3"
 # HTTP endpoint of the running llama-server instance (see scripts/run_llama_server.sh).
 vlm_endpoint = "http://127.0.0.1:8080"
 
+# Sampling temperature for caption requests. 1.0 scored best in evaluation with
+# the default prompt; lower it for more conservative, repeatable captions.
+vlm_temperature = 1.0
+
 # Longest edge, in pixels, of the resized copy sent to the VLM for captioning.
 resize_max_dim = 1568
 
