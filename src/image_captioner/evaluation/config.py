@@ -7,6 +7,8 @@ from pathlib import Path
 
 from image_captioner.config import DEFAULT_PROMPT
 
+DEFAULT_JUDGE_MODEL = "anthropic/claude-opus-5.5"
+
 
 @dataclass
 class Candidate:
@@ -19,7 +21,7 @@ class Candidate:
 class EvalConfig:
     candidates: list[Candidate]
     image_dir: Path
-    judge_model: str
+    judge_model: str = DEFAULT_JUDGE_MODEL
     output_report: Path = Path("eval-report.md")
     results_path: Path = Path("eval-results.json")
     port: int = 8090
@@ -46,7 +48,7 @@ class EvalConfig:
         return cls(
             candidates=candidates,
             image_dir=Path(data["image_dir"]).expanduser(),
-            judge_model=data["judge_model"],
+            judge_model=data.get("judge_model", DEFAULT_JUDGE_MODEL),
             output_report=Path(data.get("output_report", "eval-report.md")),
             results_path=Path(data.get("results_path", "eval-results.json")),
             port=data.get("port", 8090),

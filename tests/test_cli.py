@@ -30,7 +30,7 @@ def test_evaluate_does_not_require_pipeline_toml(tmp_path: Path) -> None:
     eval_config_path.write_text(
         f"""
 image_dir = "{image_dir}"
-judge_model = "anthropic/claude-opus-4-8"
+judge_model = "anthropic/claude-opus-5.5"
 output_report = "{tmp_path / 'eval-report.md'}"
 results_path = "{tmp_path / 'eval-results.json'}"
 
@@ -62,7 +62,7 @@ def test_evaluate_from_captions_skips_captioning_phase(tmp_path: Path) -> None:
     eval_config_path.write_text(
         f"""
 image_dir = "{image_dir}"
-judge_model = "anthropic/claude-opus-4-8"
+judge_model = "anthropic/claude-opus-5.5"
 output_report = "{tmp_path / 'eval-report.md'}"
 
 [[candidates]]

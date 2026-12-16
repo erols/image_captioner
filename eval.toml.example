@@ -9,8 +9,9 @@
 # the harness just processes whatever's here at run time.
 image_dir = "/home/you/Pictures/test_pics"
 
-# OpenRouter model id used as the scoring judge.
-judge_model = "anthropic/claude-opus-4-8"
+# OpenRouter model id used as the scoring judge. Optional - defaults to
+# "anthropic/claude-opus-5.5" when omitted.
+judge_model = "anthropic/claude-opus-5.5"
 
 # Where the markdown comparison report is written.
 output_report = "eval-report.md"

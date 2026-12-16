@@ -37,7 +37,7 @@ def _config(tmp_path: Path, image_dir: Path) -> EvalConfig:
     return EvalConfig(
         candidates=[Candidate(name="cand-a", model_path=tmp_path / "a.gguf")],
         image_dir=image_dir,
-        judge_model="anthropic/claude-opus-4-8",
+        judge_model="anthropic/claude-opus-5.5",
         output_report=tmp_path / "eval-report.md",
         results_path=tmp_path / "eval-results.json",
         port=8099,

@@ -87,7 +87,7 @@ def test_request_judge_score_posts_expected_payload_and_parses_response(
         "image_captioner.evaluation.judge.requests.post", return_value=fake_response
     ) as post:
         result = request_judge_score(
-            "anthropic/claude-opus-4-8", image_path, "A Title", "A caption body."
+            "anthropic/claude-opus-5.5", image_path, "A Title", "A caption body."
         )
 
     assert result.accuracy == 9
@@ -96,7 +96,7 @@ def test_request_judge_score_posts_expected_payload_and_parses_response(
     assert called_url == "https://openrouter.ai/api/v1/chat/completions"
     assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer test-key"
     payload = post.call_args.kwargs["json"]
-    assert payload["model"] == "anthropic/claude-opus-4-8"
+    assert payload["model"] == "anthropic/claude-opus-5.5"
     content_parts = payload["messages"][0]["content"]
     assert "A Title" in content_parts[0]["text"]
     assert content_parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,")
@@ -139,7 +139,7 @@ def test_request_judge_score_resizes_non_jpeg_source(
         "image_captioner.evaluation.judge.requests.post", return_value=fake_response
     ) as post:
         result = request_judge_score(
-            "anthropic/claude-opus-4-8", image_path, "A Title", "A caption body."
+            "anthropic/claude-opus-5.5", image_path, "A Title", "A caption body."
         )
 
     assert result.accuracy == 8
@@ -179,7 +179,7 @@ def test_request_judge_score_uses_given_max_dim_and_quality(
         "image_captioner.evaluation.judge.requests.post", return_value=fake_response
     ) as post:
         request_judge_score(
-            "anthropic/claude-opus-4-8",
+            "anthropic/claude-opus-5.5",
             image_path,
             "A Title",
             "A caption body.",
@@ -204,14 +204,14 @@ def test_request_judge_score_raises_when_api_key_missing(
     image_path.write_bytes(b"fake-jpeg-bytes")
 
     with pytest.raises(JudgeResponseError):
-        request_judge_score("anthropic/claude-opus-4-8", image_path, "T", "C")
+        request_judge_score("anthropic/claude-opus-5.5", image_path, "T", "C")
 
 
 def _config(tmp_path: Path) -> EvalConfig:
     return EvalConfig(
         candidates=[Candidate(name="cand-a", model_path=tmp_path / "a.gguf")],
         image_dir=tmp_path,
-        judge_model="anthropic/claude-opus-4-8",
+        judge_model="anthropic/claude-opus-5.5",
         output_report=tmp_path / "eval-report.md",
         results_path=tmp_path / "eval-results.json",
         max_retries=0,
