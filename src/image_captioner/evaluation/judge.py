@@ -20,6 +20,11 @@ logger = logging.getLogger(__name__)
 
 OPENROUTER_ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 
+# Fallback location for the OpenRouter API key when OPENROUTER_API_KEY is unset.
+# Keep it private (chmod 600). The key is only ever sent as an Authorization
+# header; it is never logged, printed, or written into results.
+OPENROUTER_KEY_FILE = Path.home() / ".config" / "image-captioner" / "openrouter_key"
+
 RUBRIC_PROMPT_TEMPLATE = (
     "You are scoring an AI-generated image caption for quality. Look at the "
     "image and the caption below, then score the caption on four axes, each "
@@ -94,6 +99,26 @@ def parse_judge_json(content: str) -> JudgeScores:
     )
 
 
+def _load_api_key() -> str:
+    """Return the OpenRouter key: OPENROUTER_API_KEY if set, else OPENROUTER_KEY_FILE.
+
+    Error messages name where to put the key but never include any key material.
+    """
+    key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        key = OPENROUTER_KEY_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        key = ""
+    if not key:
+        raise JudgeResponseError(
+            "No OpenRouter API key found: set OPENROUTER_API_KEY or put the key "
+            f"in {OPENROUTER_KEY_FILE}"
+        )
+    return key
+
+
 def request_judge_score(
     judge_model: str,
     image_path: Path,
@@ -103,10 +128,7 @@ def request_judge_score(
     quality: int = 92,
     timeout: float = 120.0,
 ) -> JudgeScores:
-    try:
-        api_key = os.environ["OPENROUTER_API_KEY"]
-    except KeyError as exc:
-        raise JudgeResponseError("OPENROUTER_API_KEY environment variable is not set") from exc
+    api_key = _load_api_key()
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         resized_path = Path(tmp_dir) / "resized.jpg"

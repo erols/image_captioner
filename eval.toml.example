@@ -2,8 +2,9 @@
 # Copy this file to eval.toml and adjust paths for your machine, then run:
 #   uv run image-captioner evaluate --config eval.toml
 #
-# The judge calls OpenRouter; set OPENROUTER_API_KEY in your environment
-# before running (never put it in this file).
+# The judge calls OpenRouter. Provide the key via OPENROUTER_API_KEY, or save
+# it to ~/.config/image-captioner/openrouter_key (chmod 600), which is used
+# when the variable is unset. Never put the key in this file.
 
 # Folder of images to caption and score. Add or remove images anytime -
 # the harness just processes whatever's here at run time.

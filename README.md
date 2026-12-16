@@ -84,14 +84,20 @@ command to retry failed images.
 
 Before settling on a default VLM, compare candidates against a shared set of
 images. Copy `eval.toml.example` to `eval.toml`, list the candidate models
-you want to compare, and set `OPENROUTER_API_KEY` in your environment (the
-harness uses OpenRouter as an independent LLM judge — never a candidate
-model judging itself):
+you want to compare, and give the harness an OpenRouter API key (it uses
+OpenRouter as an independent LLM judge — never a candidate model judging
+itself). Either export `OPENROUTER_API_KEY`, or — recommended, so it works
+from any shell without exporting — save the key once to a private file,
+which is read when the variable is unset:
 
 ```bash
-export OPENROUTER_API_KEY=sk-or-...
+mkdir -p ~/.config/image-captioner
+read -rsp "Paste OpenRouter key: " K && (umask 077; printf '%s' "$K" > ~/.config/image-captioner/openrouter_key) && unset K
 uv run image-captioner evaluate --config eval.toml
 ```
+
+`read -s` keeps the key off the screen and out of shell history. The
+environment variable takes precedence over the file when both are set.
 
 The harness starts `llama-server` for each candidate in turn (reusing
 `scripts/run_llama_server.sh`), captions every image in `image_dir`, then

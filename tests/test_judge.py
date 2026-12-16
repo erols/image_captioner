@@ -18,6 +18,14 @@ from image_captioner.evaluation.runner import load_results
 from tests.helpers import make_solid_image
 
 
+@pytest.fixture(autouse=True)
+def _isolated_key_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the judge at a temp key file so tests never read the user's real key."""
+    key_file = tmp_path / "openrouter_key"
+    monkeypatch.setattr("image_captioner.evaluation.judge.OPENROUTER_KEY_FILE", key_file)
+    return key_file
+
+
 def test_parse_judge_json_clean() -> None:
     content = (
         '{"accuracy": 8, "descriptiveness": 7, "evocativeness": 9, '
@@ -321,3 +329,67 @@ def test_run_judging_marks_unscored_after_retries_exhausted(mock_sleep, tmp_path
     record = results["results"]["cand-a"]["photo.jpg"]
     assert record["scores"] is None
     assert "bad json" in record["judge_error"]
+
+
+def _ok_judge_response() -> MagicMock:
+    fake = MagicMock()
+    fake.raise_for_status.return_value = None
+    fake.json.return_value = {
+        "choices": [
+            {
+                "message": {
+                    "content": (
+                        '{"accuracy": 9, "descriptiveness": 8, "evocativeness": 7, '
+                        '"mood_fit": 6, "reasoning": "ok"}'
+                    )
+                }
+            }
+        ]
+    }
+    return fake
+
+
+def test_request_judge_score_reads_key_from_file_when_env_unset(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _isolated_key_file: Path
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    _isolated_key_file.write_text("file-key\n")  # trailing newline must be stripped
+    image_path = tmp_path / "photo.jpg"
+    make_solid_image(image_path, (100, 100), (10, 20, 30))
+
+    with patch(
+        "image_captioner.evaluation.judge.requests.post", return_value=_ok_judge_response()
+    ) as post:
+        request_judge_score("anthropic/claude-opus-5.5", image_path, "T", "C")
+
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer file-key"
+
+
+def test_request_judge_score_env_key_takes_precedence_over_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _isolated_key_file: Path
+) -> None:
+    monkeypatch.setenv("OPENROUTER_API_KEY", "env-key")
+    _isolated_key_file.write_text("file-key")
+    image_path = tmp_path / "photo.jpg"
+    make_solid_image(image_path, (100, 100), (10, 20, 30))
+
+    with patch(
+        "image_captioner.evaluation.judge.requests.post", return_value=_ok_judge_response()
+    ) as post:
+        request_judge_score("anthropic/claude-opus-5.5", image_path, "T", "C")
+
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer env-key"
+
+
+def test_request_judge_score_blank_key_file_raises_naming_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, _isolated_key_file: Path
+) -> None:
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    _isolated_key_file.write_text("   \n")
+    image_path = tmp_path / "photo.jpg"
+    image_path.write_bytes(b"fake-jpeg-bytes")
+
+    with patch("image_captioner.evaluation.judge.requests.post") as post:
+        with pytest.raises(JudgeResponseError, match="openrouter_key"):
+            request_judge_score("anthropic/claude-opus-5.5", image_path, "T", "C")
+    post.assert_not_called()
